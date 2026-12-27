@@ -27,6 +27,8 @@ jobs:
         run: node scripts/check-client-behavior.mjs
       - name: Syntax check the Host modules
         run: for file in lib/*.js; do node --check "$file"; done
+      - name: Route admission check
+        run: node scripts/check-route.mjs
       - name: Safety fence check
         run: node scripts/check-safety.mjs
       - name: Plugin cache discovery check

@@ -23,7 +23,7 @@ This plugin draws that line explicitly: a fixed, reviewable list of 12 cache tar
 | --- | --- | --- |
 | `cache_scan` / `cache_clean` | agent tool list | `createCleaner().scan()` / `.clean()` |
 | Settings page | Settings → 缓存清理 / Cache Cleaner | `POST /dsh-cache-cleaner/api/{scan,clean}` |
-| HTTP route | `POST /dsh-cache-cleaner/api/scan`, `/clean` | same Host service, fenced by Connection trust checks |
+| HTTP route | `POST /dsh-cache-cleaner/api/scan`, `/clean` | same Host service, behind WebServer's required admission |
 
 ## Install
 
@@ -84,7 +84,7 @@ POST /dsh-cache-cleaner/api/scan   { "olderThanHours": 168 | null | omit, "ids"?
 POST /dsh-cache-cleaner/api/clean  { "ids": string[], "dryRun"?: boolean, "olderThanHours"?: 168 | null }
 ```
 
-Requests must pass Connection's Host/Origin and browser-authentication checks (anything else gets `401`); only `POST` is accepted. Responses are `{ "ok": true, "value": … }` or `{ "ok": false, "error": { "code", "message" } }`.
+The route declares WebServer's `auth: 'required'` admission, so the server only dispatches a request carrying a live authenticated Peer (the browser session cookie for the settings page; Desktop's own bridge for the app). Unauthenticated requests are refused with `401` before the handler runs, and the handler also refuses a dispatch without a Peer. Connection's Host/Origin checks still apply during admission. Only `POST` is accepted. Responses are `{ "ok": true, "value": … }` or `{ "ok": false, "error": { "code", "message" } }`.
 
 ## Cleaning options
 
@@ -193,7 +193,7 @@ lib/paths.js     every location constant in one place (allowed roots, protected 
 lib/plugin-caches.js  discovers per-plugin caches from the active profile (declared `dsh.cache` + conventional dirs)
 lib/leftovers.js      finds data directories of plugins that are no longer installed (ledger + convention scan)
 lib/cleaner.js   scan/clean engine: allowlist + protected fences, age policy, walk/measure/delete, reporting
-lib/index.js     Host plugin: Config-free ESM entry, agent tools, trust-fenced HTTP route
+lib/index.js     Host plugin: Config-free ESM entry, agent tools, WebServer-admitted HTTP route
 client/client.js single client bundle: settings page + nav icon (React, no JSX, theme tokens only)
 locale/*.json    plugin display title/description served by the plugin manager
 ```
@@ -206,15 +206,16 @@ The engine is pure Node (no Cordis, no schemastery) so it can be unit-tested and
 node --check client/client.js                 # bundle syntax
 node -e "import('./lib/index.js').then(m=>console.log(m.name, m.inject))"   # Host half loads
 node scripts/check-client.mjs                 # structural check of the client bundle (no browser)
+node scripts/check-route.mjs                  # WebServer admission of the Host route
 node scripts/clean-cli.mjs --dry-run          # list every target and preview
 node scripts/clean-cli.mjs dsh-temp-spill --all # clean specific ids
 ```
 
-`scripts/check-client.mjs` evaluates the bundle in a `vm` sandbox with stubbed `window.__ModuleLoader__`, `document` and `require('react')`, calls the factory, runs `apply()` against a fake client context and asserts the registered slots, section id/order, style claiming and a zh render. CI runs the same checks on Node 22.
+`scripts/check-client.mjs` evaluates the bundle in a `vm` sandbox with stubbed `window.__ModuleLoader__`, `document` and `require('react')`, calls the factory, runs `apply()` against a fake client context and asserts the registered slots, section id/order, style claiming and a zh render. `scripts/check-route.mjs` runs the Host `apply()` without any `connection` service and drives the registered route handler with and without an admitted Peer. CI runs the checks on Node 22.
 
 ## Compatibility
 
-- Written against the DSH bundle + client-module contracts (`dsh.bundle.patch`, `dsh.client`, `__ModuleLoader__`).
+- Written against the DSH bundle + client-module contracts (`dsh.bundle.patch`, `dsh.client`, `__ModuleLoader__`), and verified on DSH `0.4.0-rc.1`; `engines.dsh` declares `^0.4.0-rc.1`. The settings route relies on WebServer's `auth: 'required'` admission and the admitted Peer passed to the handler, introduced in DSH `0.2.2-rc.2`.
 - Desktop client targets assume the Electron/Windows layout; other platforms are untested — the rows stay empty rather than guessing paths.
 - No network access, no timers, no background work: scans run only when called.
 

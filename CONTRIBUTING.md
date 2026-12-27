@@ -84,9 +84,10 @@ Client bundles need a page refresh (F5) unless the DSH web dev server is running
 | --- | --- |
 | Client bundle syntax | `node --check client/client.js` |
 | Host half loads | `node -e "import('./lib/index.js').then((m) => console.log(m.name))"` |
+| Host route admission | `node scripts/check-route.mjs` |
 | Slot/registration structure | `node scripts/check-client.mjs` |
 
-CI runs the same three commands on Node 22. Add a note in the pull request about
+CI runs the same commands (plus the behavioural, safety and cleanup checks) on Node 22. Add a note in the pull request about
 anything you could not verify (for example UI rendering without a browser).
 
 ## Reporting a bug

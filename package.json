@@ -24,7 +24,8 @@
     "electron"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.4.0-rc.1"
   },
   "main": "./lib/index.js",
   "exports": {

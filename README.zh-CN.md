@@ -23,7 +23,7 @@ DSH 会留下大量派生数据：请求图片、会话语义投影缓存、预�
 | --- | --- | --- |
 | `cache_scan` / `cache_clean` | Agent 工具列表 | `createCleaner().scan()` / `.clean()` |
 | 设置页 | 设置 → 缓存清理 / Cache Cleaner | `POST /dsh-cache-cleaner/api/{scan,clean}` |
-| HTTP 路由 | `POST /dsh-cache-cleaner/api/scan`、`/clean` | 同一个 Host 服务，经 Connection 信任校验 |
+| HTTP 路由 | `POST /dsh-cache-cleaner/api/scan`、`/clean` | 同一个 Host 服务，经 WebServer 强制准入 |
 
 ## 安装
 
@@ -84,7 +84,7 @@ POST /dsh-cache-cleaner/api/scan   { "olderThanHours": 168 | null | 省略, "ids
 POST /dsh-cache-cleaner/api/clean  { "ids": string[], "dryRun"?: boolean, "olderThanHours"?: 168 | null }
 ```
 
-请求必须通过 Connection 的 Host/Origin 与浏览器认证校验（否则 `401`），且只接受 `POST`。响应是 `{ "ok": true, "value": … }` 或 `{ "ok": false, "error": { "code", "message" } }`。
+该路由显式声明 WebServer 的 `auth: 'required'` 准入：只有携带有效、已认证 Peer 的请求（设置页使用浏览器会话 Cookie；桌面端走应用自身的桥接）才会被分发到 handler。未认证请求在进入 handler 前由 WebServer 以 `401` 拒绝，handler 也会拒绝没有 Peer 的分发。准入时 Connection 的 Host/Origin 来源校验仍然生效。只接受 `POST`。响应是 `{ "ok": true, "value": … }` 或 `{ "ok": false, "error": { "code", "message" } }`。
 
 ## 清理策略
 
@@ -193,7 +193,7 @@ lib/paths.js     放置所有位置常量（允许根、保护根、可清理根
 lib/plugin-caches.js 从当前 profile 发现各插件缓存（声明的 dsh.cache + 约定目录）
 lib/leftovers.js 识别已卸载插件留下的数据目录（记录 + 约定扫描）
 lib/cleaner.js   扫描/清理引擎：根目录白名单 + 保护区、时间策略、遍历/统计/删除、报告
-lib/index.js     Host 插件：无 Config 依赖的 ESM 入口、Agent 工具、经信任校验的 HTTP 路由
+lib/index.js     Host 插件：无 Config 依赖的 ESM 入口、Agent 工具、经 WebServer 准入的 HTTP 路由
 client/client.js 单个 client bundle：设置页 + 导航图标（React，无 JSX，只用主题 token）
 locale/*.json    插件管理器展示用的标题/描述
 ```
@@ -206,15 +206,16 @@ locale/*.json    插件管理器展示用的标题/描述
 node --check client/client.js                  # bundle 语法
 node -e "import('./lib/index.js').then(m=>console.log(m.name, m.inject))"   # Host 半边可加载
 node scripts/check-client.mjs                  # client bundle 结构自检（无需浏览器）
+node scripts/check-route.mjs                   # Host 路由的 WebServer 准入自检
 node scripts/clean-cli.mjs --dry-run           # 列出全部目标并预览
 node scripts/clean-cli.mjs dsh-temp-spill --all # 清理指定目标
 ```
 
-`scripts/check-client.mjs` 在 `vm` 沙箱里用假的 `window.__ModuleLoader__`、`document`、`require('react')` 求值 bundle，调用 factory，再以伪造的 client context 跑 `apply()`，断言槽位注册、section id/order、样式归属与中文渲染。CI 在 Node 22 上运行同样的检查。
+`scripts/check-client.mjs` 在 `vm` 沙箱里用假的 `window.__ModuleLoader__`、`document`、`require('react')` 求值 bundle，调用 factory，再以伪造的 client context 跑 `apply()`，断言槽位注册、section id/order、样式归属与中文渲染。`scripts/check-route.mjs` 在完全不提供 `connection` 服务的 Host context 上运行 `apply()`，并分别用「有已准入 Peer」和「没有 Peer」驱动注册的路由 handler。CI 在 Node 22 上运行这些检查。
 
 ## 兼容性
 
-- 基于 DSH 的 bundle 与 client-module 契约编写（`dsh.bundle.patch`、`dsh.client`、`__ModuleLoader__`）。
+- 基于 DSH 的 bundle 与 client-module 契约编写（`dsh.bundle.patch`、`dsh.client`、`__ModuleLoader__`），在 DSH `0.4.0-rc.1` 上验证通过，`engines.dsh` 声明为 `^0.4.0-rc.1`。设置页路由依赖 WebServer 的 `auth: 'required'` 准入以及传给 handler 的已准入 Peer（DSH `0.2.2-rc.2` 起提供）。
 - 桌面客户端目标按 Electron / Windows 目录布局断言；其他平台未验证——目录不存在时行留空，不去猜路径。
 - 不联网、不起定时器、不做后台任务：只有被调用时才扫描。
 
