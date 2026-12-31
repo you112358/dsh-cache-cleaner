@@ -231,4 +231,4 @@ node scripts/clean-cli.mjs dsh-temp-spill --all # 清理指定目标
 
 ## 许可
 
-MIT © 2026 you112358
+[MITNC-1.1（MIT + No Capture License）](LICENSE) © 2026 you112358。这是源码可用许可，不是 OSI 认可的开源许可；非排除方可以商业使用。v0.1.5 及更早版本仍按 MIT 许可发布。

@@ -229,4 +229,4 @@ node scripts/clean-cli.mjs dsh-temp-spill --all # clean specific ids
 
 ## License
 
-MIT © 2026 you112358
+[MITNC-1.1 (MIT + No Capture License)](LICENSE) © 2026 you112358. This is a source-available license, not OSI-approved open source; commercial use is permitted for parties that are not Excluded Parties. Versions up to and including v0.1.5 were released under the MIT License.

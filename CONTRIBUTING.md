@@ -112,5 +112,6 @@ public issue with paths. Report it via a private advisory (Security → Advisori
 
 ## License
 
-By contributing you agree that your contribution is licensed under the MIT
-License of this repository.
+By contributing you agree that your contribution is licensed under the
+MITNC-1.1 (MIT + No Capture License) of this repository; see LICENSE for the
+full terms.
