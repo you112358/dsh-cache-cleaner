@@ -7,7 +7,7 @@ come with proof they can be rebuilt, and reports where a safe cleanup went wrong
 ## Ground rules
 
 1. **Never add a target that holds user data.** Session logs, the attachment
-   store, rewind snapshots, profiles, credentials, model settings and the
+   store, rewind snapshots, workspace-change snapshots, profiles, credentials, model settings and the
    client's Local Storage are off-limits. If you are unsure whether something is
    rebuildable, open a feature request first and explain how it is produced.
 2. **Keep the Host half dependency-free.** `lib/` may only import Node built-ins
@@ -84,6 +84,7 @@ Client bundles need a page refresh (F5) unless the DSH web dev server is running
 | --- | --- |
 | Client bundle syntax | `node --check client/client.js` |
 | Host half loads | `node -e "import('./lib/index.js').then((m) => console.log(m.name))"` |
+| Workspace snapshot protection | `node scripts/check-workspace-snapshots.mjs` |
 | Host route admission | `node scripts/check-route.mjs` |
 | Slot/registration structure | `node scripts/check-client.mjs` |
 
