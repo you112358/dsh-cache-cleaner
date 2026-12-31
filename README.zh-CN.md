@@ -108,7 +108,7 @@ POST /dsh-cache-cleaner/api/clean  { "ids": string[], "dryRun"?: boolean, "older
 | `dsh-prepared-shells` | DSH 本体 | `~/.dsh/dsh-ops/shells/niubash-prepared`（预编译 shell 落盘） | 否 |
 | `dsh-temp-subprocess` | 临时文件 | `%TEMP%/dsh-subprocess-*` | 否 |
 | `dsh-temp-spill` | 临时文件 | `%TEMP%/dsh-spill-*` | 否 |
-| `dsh-temp-misc` | 临时文件 | 其余 `%TEMP%/dsh-*` 残留 | 否 |
+| `dsh-temp-misc` | 临时文件 | 其余 `%TEMP%/dsh-*` 残留（不含 `dsh-workspace-changes-*`） | 否 |
 | `dsh-electron-http-cache` | 桌面客户端 | 客户端 HTTP 缓存 | 是 |
 | `dsh-electron-code-cache` | 桌面客户端 | 客户端代码缓存 | 是 |
 | `dsh-electron-gpu-cache` | 桌面客户端 | GPU / 着色器缓存（GrShaderCache、GPUCache、ShaderCache、Dawn*Cache） | 是 |
@@ -153,6 +153,7 @@ node scripts/clean-cli.mjs dsh-electron-http-cache --all
 ## 安全模型
 
 - **只触碰声明的根目录**：DSH 主目录、系统临时目录、桌面客户端 userData、更新器目录（仅其内容），以及用户主目录或 `%LOCALAPPDATA%` 下各插件的数据根目录。
+- **工作区变更快照永不清理**：`dsh-workspace-changes-*` 目录即使时间戳较旧，也可能仍属于活跃 DSH 会话。在有可靠的会话存活判断之前，所有时间策略（包括全部缓存）均保留整个快照树，且不计入可清理空间。
 - **永不触碰**：`sessions/`、`attachments/`、`profiles/`、`rewind-snapshots/`、`llm-deepseek/`、`dsh-runtimes/`、`skills/`、`credentials/`，以及客户端的 Local Storage / Session Storage / Network / IndexedDB / cookies。
 - **不跟随符号链接**。
 - **默认按时间保守清理**：逐目标策略下，比阈值（6 小时，可配置）更新的文件会被跳过；"7 天"把阈值放宽到 168 小时，"全部"则完全取消时间过滤。

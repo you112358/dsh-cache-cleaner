@@ -108,7 +108,7 @@ Every target except the uninstall leftovers is pre-selected in the settings page
 | `dsh-prepared-shells` | DSH core | `~/.dsh/dsh-ops/shells/niubash-prepared` (prepared-shell spill) | no |
 | `dsh-temp-subprocess` | Temp | `%TEMP%/dsh-subprocess-*` | no |
 | `dsh-temp-spill` | Temp | `%TEMP%/dsh-spill-*` | no |
-| `dsh-temp-misc` | Temp | other `%TEMP%/dsh-*` leftovers | no |
+| `dsh-temp-misc` | Temp | other `%TEMP%/dsh-*` leftovers (excluding `dsh-workspace-changes-*`) | no |
 | `dsh-electron-http-cache` | Desktop | desktop client HTTP cache | yes |
 | `dsh-electron-code-cache` | Desktop | desktop client code cache | yes |
 | `dsh-electron-gpu-cache` | Desktop | GPU / shader caches (GrShaderCache, GPUCache, ShaderCache, Dawn*Cache) | yes |
@@ -154,6 +154,7 @@ The row starts unchecked, and every candidate is listed with its own path so it 
 
 - **Only declared roots are touched:** the DSH home, the OS temp directory, the desktop client userData directory, the updater directory (its contents only), and per-plugin data roots under the home directory or `%LOCALAPPDATA%`.
 - **Never touched:** `sessions/`, `attachments/`, `profiles/`, `rewind-snapshots/`, `llm-deepseek/`, `dsh-runtimes/`, `skills/`, `credentials/`, and the client's Local Storage / Session Storage / Network / IndexedDB / cookies.
+- **Workspace-change snapshots are never cleaned:** `dsh-workspace-changes-*` trees can belong to a live DSH session even when their timestamps are old. They are excluded from reclaimable space and protected in every age mode, including Everything, until reliable session-liveness information is available.
 - **Symlinks are never followed.**
 - **Age-aware by default:** under the per-target policy, files newer than the stale cutoff (6 h, configurable) are skipped; "7 days" widens the cutoff to 168 h and "Everything" removes the age filter entirely.
 - **Locked files are reported, not forced:** a busy file is retried a few times (80 ms, 200 ms) and then listed as `skipped`.
