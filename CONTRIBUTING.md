@@ -84,6 +84,7 @@ Client bundles need a page refresh (F5) unless the DSH web dev server is running
 | --- | --- |
 | Client bundle syntax | `node --check client/client.js` |
 | Host half loads | `node -e "import('./lib/index.js').then((m) => console.log(m.name))"` |
+| Path and nested age boundaries | `node scripts/check-clean-boundaries.mjs` |
 | Workspace snapshot protection | `node scripts/check-workspace-snapshots.mjs` |
 | Host route admission | `node scripts/check-route.mjs` |
 | Slot/registration structure | `node scripts/check-client.mjs` |

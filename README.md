@@ -148,15 +148,15 @@ Uninstalling a plugin removes its package, not necessarily the data it wrote. Th
 1. **Recorded roots** — while a plugin is installed the cleaner remembers the data roots it owns in `<DSH_HOME>/storages/dsh-cache-cleaner/plugin-roots.json`; the catalog is refreshed every time the row is scanned (and only packages that declare a DSH manifest count as plugins, so hoisted libraries never claim a global directory). After the plugin disappears those roots are reported even when their name no longer matches any package.
 2. **Convention scan** — plugin-shaped entries under `<DSH_HOME>/storages/`, `<DSH_HOME>/telemetry/`, `<DSH_HOME>/dsh-*` and `%LOCALAPPDATA%/dsh-*` that no installed plugin claims.
 
-The row starts unchecked, and every candidate is listed with its own path so it can be inspected before deleting. `pluginLeftoverDiscovery: false` limits the row to recorded roots; `pluginLeftoverExtraPaths` adds explicit extra directories. Candidates whose newest file is younger than `pluginLeftoverMinAgeHours` (default 24) are skipped, so a plugin that is still writing — for example one loaded from a development directory — is never mistaken for an uninstall leftover.
+The row starts unchecked, and every candidate is listed with its own path so it can be inspected before deleting. `pluginLeftoverDiscovery: false` limits the row to recorded roots; `pluginLeftoverExtraPaths` adds explicit extra directories. Candidates whose newest file is younger than `pluginLeftoverMinAgeHours` (default 24), or whose age cannot be established within the bounded scan, are skipped, so a plugin that is still writing — for example one loaded from a development directory — is never mistaken for an uninstall leftover.
 
 ## Safety model
 
 - **Only declared roots are touched:** the DSH home, the OS temp directory, the desktop client userData directory, the updater directory (its contents only), and per-plugin data roots under the home directory or `%LOCALAPPDATA%`.
 - **Never touched:** `sessions/`, `attachments/`, `profiles/`, `rewind-snapshots/`, `llm-deepseek/`, `dsh-runtimes/`, `skills/`, `credentials/`, and the client's Local Storage / Session Storage / Network / IndexedDB / cookies.
 - **Workspace-change snapshots are never cleaned:** `dsh-workspace-changes-*` trees can belong to a live DSH session even when their timestamps are old. They are excluded from reclaimable space and protected in every age mode, including Everything, until reliable session-liveness information is available.
-- **Symlinks are never followed.**
-- **Age-aware by default:** under the per-target policy, files newer than the stale cutoff (6 h, configurable) are skipped; "7 days" widens the cutoff to 168 h and "Everything" removes the age filter entirely.
+- **Symlinks and junctions are never traversed**, including those in an ancestor of a configured cache path; standard macOS system aliases are normalized. Extra plugin cache paths cannot be whole user-data roots or contain protected roots.
+- **Age-aware by default:** under the per-target policy, an entry is retained in full if it or any readable, non-protected descendant is newer than the stale cutoff (6 h, configurable), or if its age cannot be established; "7 days" widens the cutoff to 168 h and "Everything" removes the age filter entirely.
 - **Locked files are reported, not forced:** a busy file is retried a few times (80 ms, 200 ms) and then listed as `skipped`.
 - **Installed plugins' `node_modules` are not caches** and are never deleted; a discovered plugin cache must live outside the installed package.
 - **Uninstall leftovers are opt-in:** they are reported, never pre-selected, live only in the user home / `%LOCALAPPDATA%` / DSH home, and are deleted only when that row is explicitly selected.
