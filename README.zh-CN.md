@@ -150,13 +150,15 @@ node scripts/clean-cli.mjs dsh-electron-http-cache --all
 
 该行默认不勾选，每个候选都会单独列出路径，删除前可以先核对。`pluginLeftoverDiscovery: false` 只保留记录过的数据根；`pluginLeftoverExtraPaths` 可追加明确的额外目录。最近 `pluginLeftoverMinAgeHours` 小时（默认 24）内有写入的候选会被跳过，因此仍在运行的插件（例如从开发目录加载的插件）不会被当成卸载残留。
 
+候选目录若无法在有限扫描中确认最后修改时间，且启用了卸载残留时间保护，也会保留。
+
 ## 安全模型
 
 - **只触碰声明的根目录**：DSH 主目录、系统临时目录、桌面客户端 userData、更新器目录（仅其内容），以及用户主目录或 `%LOCALAPPDATA%` 下各插件的数据根目录。
 - **工作区变更快照永不清理**：`dsh-workspace-changes-*` 目录即使时间戳较旧，也可能仍属于活跃 DSH 会话。在有可靠的会话存活判断之前，所有时间策略（包括全部缓存）均保留整个快照树，且不计入可清理空间。
 - **永不触碰**：`sessions/`、`attachments/`、`profiles/`、`rewind-snapshots/`、`llm-deepseek/`、`dsh-runtimes/`、`skills/`、`credentials/`，以及客户端的 Local Storage / Session Storage / Network / IndexedDB / cookies。
-- **不跟随符号链接**。
-- **默认按时间保守清理**：逐目标策略下，比阈值（6 小时，可配置）更新的文件会被跳过；"7 天"把阈值放宽到 168 小时，"全部"则完全取消时间过滤。
+- **不遍历符号链接或目录联接（junction）**，包括配置缓存路径的上级目录；macOS 标准系统别名统一规范化。插件额外缓存路径不得是整个用户数据根目录，也不得包含受保护的根目录。
+- **默认按时间保守清理**：逐目标策略下，若一个条目本身或其非受保护的后代比阈值（6 小时，可配置）更新，或者无法确定其时间，则保留整个条目；"7 天"把阈值放宽到 168 小时，"全部"则完全取消时间过滤。
 - **占用中的文件只报告**：EBUSY/EPERM 等会重试几次（80 ms、200 ms），仍占用则记为 `skipped`，不强删。
 - **已安装插件的 `node_modules` 不是缓存**，永不删除；被发现的插件缓存必须位于安装包之外。
 - **卸载残留默认不勾选**：只在用户主目录、`%LOCALAPPDATA%`、DSH 主目录内识别，且只有明确勾选该项时才会删除。

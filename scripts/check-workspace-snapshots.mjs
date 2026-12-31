@@ -119,7 +119,7 @@ if (process.argv[2] !== '--fixture') {
     const expectedBytes = Buffer.byteLength('cache' + 'near' + (includeFresh ? 'fresh' : ''))
     const expectedFiles = includeFresh ? 3 : 2
     const scan = await tools.get('cache_scan').execute(input)
-    assert.equal(scan.totals.bytes, expectedBytes, 'agent scan must not count protected snapshots')
+    assert.equal(scan.totals.bytes, expectedBytes, 'agent scan must not count protected snapshots: ' + JSON.stringify(scan.targets))
     assert.equal(scan.totals.files, expectedFiles)
     assert.equal((await http('scan', input)).totals.bytes, expectedBytes, 'settings scan matches')
     const preview = await tools.get('cache_clean').execute({ ...input, dryRun: true })

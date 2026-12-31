@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -124,6 +124,22 @@ try {
     `fresh candidates must be skipped: ${guarded.units.map((unit) => unit.path).join(', ')}`,
   )
   assert.ok(first.leftovers.some((item) => item.path === path.join(dshHome, 'dsh-fresh-plugin') && item.lastModified))
+  // A beyond-depth-limit file can be recent even while every inspected
+  // directory looks old. The bounded guard must fail closed, not guess.
+  const deepRoot = path.join(home, '.deep-extra')
+  const deepDirs = [deepRoot]
+  for (let i = 0; i < 12; i++) deepDirs.push(path.join(deepDirs.at(-1), 'nested'))
+  await mkdir(deepDirs.at(-1), { recursive: true })
+  await writeFile(path.join(deepDirs.at(-1), 'fresh.log'), 'fresh')
+  const old = new Date(Date.now() - 48 * 3600000)
+  for (const location of deepDirs) await utimes(location, old, old)
+  const bounded = await discoverPluginLeftovers({
+    profileDir, home, localAppData, dshHome, ledgerFile,
+    pluginLeftoverDiscovery: false,
+    pluginLeftoverExtraPaths: [deepRoot],
+  })
+  assert.ok(!bounded.units.some((unit) => unit.path === deepRoot), 'incomplete age inspection must not qualify as stale')
+
 
   const limited = await discoverPluginLeftovers({
     profileDir,
